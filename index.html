@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>دیکشنری شخصی</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #2a2a2a;
+            min-height: 100vh;
+            padding: 20px;
+            direction: rtl;
+            color: #e8e8e8;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: #333333;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            padding: 30px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #9bb0ff;
+            margin-bottom: 20px;
+            font-size: 2em;
+        }
+
+        .sync-bar {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .sync-btn {
+            padding: 8px 18px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .sync-btn.download { background: #4caf50; color: white; }
+        .sync-btn.download:hover { background: #5cbf60; }
+        .sync-btn.upload { background: #2196f3; color: white; }
+        .sync-btn.upload:hover { background: #42a5f5; }
+        .sync-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .badge {
+            display: none;
+            position: absolute;
+            top: -8px;
+            left: -8px;
+            background: #ff6b7a;
+            color: white;
+            font-size: 11px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            line-height: 20px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .badge.show { display: block; }
+
+        .sync-status {
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            background: #444;
+            color: #bbb;
+        }
+
+        .sync-status.success { background: #2e5a2e; color: #8fd98f; }
+        .sync-status.error { background: #5a2e2e; color: #d98f8f; }
+        .sync-status.loading { background: #2e3a5a; color: #8fa8d9; }
+
+        .main-layout { display: flex; gap: 20px; align-items: flex-start; }
+        .right-panel { flex: 1; min-width: 0; }
+        .left-panel { width: 420px; flex-shrink: 0; }
+
+        .search-section { margin-bottom: 20px; }
+
+        .search-section input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #555;
+            border-radius: 8px;
+            font-size: 15px;
+            background: #444;
+            color: #e8e8e8;
+        }
+
+        .search-section input:focus { outline: none; border-color: #9bb0ff; }
+        .search-section input::placeholder { color: #bbb; }
+
+        .input-section {
+            background: #444;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #555;
+            transition: border-color 0.3s, background 0.3s;
+        }
+
+        .input-section.edit-mode { border-color: #ffb347; background: #4a4035; }
+
+        .edit-banner {
+            display: none;
+            background: #ffb347;
+            color: #2b2b2b;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-weight: bold;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .edit-banner.active { display: flex; }
+
+        .cancel-btn {
+            background: #2b2b2b;
+            color: #ffb347;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .cancel-btn:hover { background: #1a1a1a; }
+
+        .input-section h3 { color: #9bb0ff; margin-bottom: 15px; font-size: 1.1em; }
+
+        .input-group { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+
+        .input-group input {
+            flex: 1;
+            min-width: 150px;
+            padding: 10px;
+            border: 2px solid #555;
+            border-radius: 8px;
+            font-size: 14px;
+            background: #2a2a2a;
+            color: #e8e8e8;
+        }
+
+        .input-group input:focus { outline: none; border-color: #9bb0ff; }
+        .input-group input::placeholder { color: #aaa; }
+
+        .btn {
+            padding: 10px 25px;
+            background: #9bb0ff;
+            color: #2b2b2b;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .btn:hover { background: #b3c3ff; }
+        .btn.save-mode { background: #ffb347; }
+
+        .word-list {
+            height: 600px;
+            overflow-y: auto;
+            border: 1px solid #555;
+            border-radius: 10px;
+            padding: 10px;
+            background: #2a2a2a;
+        }
+
+        .word-list-header {
+            background: #444;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            color: #9bb0ff;
+            font-weight: bold;
+            text-align: center;
+            border: 1px solid #555;
+            font-size: 14px;
+        }
+
+        .letter-group { margin-bottom: 15px; }
+
+        .letter-header {
+            background: #555;
+            color: #9bb0ff;
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-bottom: 8px;
+            border-right: 4px solid #9bb0ff;
+            direction: ltr;
+            text-align: left;
+        }
+
+        .word-item {
+            background: #444;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            border-left: 4px solid #777;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            transition: transform 0.2s, background 0.2s;
+        }
+
+        .word-item:hover { transform: translateX(3px); background: #505050; }
+        .word-item.editing { border-left-color: #ffb347; background: #504535; }
+
+        .word-content { flex: 1; min-width: 0; text-align: left; direction: ltr; }
+
+        .word-english {
+            font-size: 1em;
+            font-weight: bold;
+            color: #fff;
+            direction: ltr;
+            text-align: left;
+            word-break: break-word;
+        }
+
+        .word-persian {
+            color: #d0d0d0;
+            margin-top: 3px;
+            font-size: 0.95em;
+            direction: rtl;
+            text-align: left;
+        }
+
+        .word-description {
+            color: #c0c0c0;
+            margin-top: 4px;
+            font-size: 0.85em;
+            font-style: italic;
+            padding: 4px 8px;
+            background: #3a3a3a;
+            border-radius: 5px;
+            border-left: 2px solid #9bb0ff;
+            direction: rtl;
+            text-align: left;
+        }
+
+        .word-abbr {
+            margin-top: 5px;
+            padding: 4px 8px;
+            background: #3a3a3a;
+            border-radius: 5px;
+            font-size: 0.85em;
+            border: 1px solid #555;
+            direction: ltr;
+            text-align: left;
+        }
+
+        .abbr-label { color: #9bb0ff; font-weight: bold; margin-left: 5px; }
+        .abbr-value { color: #e8e8e8; direction: ltr; display: inline-block; }
+
+        .action-buttons { display: flex; flex-direction: column; gap: 5px; flex-shrink: 0; }
+
+        .icon-btn {
+            background: transparent;
+            border: none;
+            padding: 6px;
+            border-radius: 5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .icon-btn:hover { background: rgba(255,255,255,0.1); transform: scale(1.1); }
+        .icon-btn svg { width: 18px; height: 18px; }
+        .edit-btn svg { fill: #ffb347; }
+        .delete-btn svg { fill: #ff6b7a; }
+
+        .empty-state { text-align: center; padding: 40px; color: #bbb; }
+
+        .word-list::-webkit-scrollbar { width: 8px; }
+        .word-list::-webkit-scrollbar-track { background: #2a2a2a; border-radius: 10px; }
+        .word-list::-webkit-scrollbar-thumb { background: #9bb0ff; border-radius: 10px; }
+
+        .highlight { background: #9bb0ff; color: #2b2b2b; padding: 0 2px; border-radius: 3px; font-weight: bold; }
+
+        @media (max-width: 900px) {
+            .main-layout { flex-direction: column; }
+            .left-panel { width: 100%; }
+            .word-list { height: 400px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📚 دیکشنری شخصی</h1>
+        
+        <div class="sync-bar">
+            <button class="sync-btn download" id="downloadBtn" onclick="downloadFromCloud()">
+                ⬇️ دریافت از سرور
+            </button>
+            <button class="sync-btn upload" id="uploadBtn" onclick="uploadToCloud()">
+                ⬆️ ارسال به سرور
+                <span class="badge" id="uploadBadge"></span>
+            </button>
+            <div class="sync-status" id="syncStatus">آماده</div>
+        </div>
+
+        <div class="main-layout">
+            <div class="right-panel">
+                <div class="search-section">
+                    <input type="text" id="searchInput" placeholder="🔍 جستجو در کلمه، معنی، اختصار یا توضیح..." oninput="searchWords()">
+                </div>
+
+                <div class="input-section" id="inputSection">
+                    <div class="edit-banner" id="editBanner">
+                        <span>✏️ در حال ویرایش کلمه...</span>
+                        <button class="cancel-btn" onclick="cancelEdit()">لغو ویرایش</button>
+                    </div>
+                    <h3 id="formTitle">➕ افزودن کلمه جدید</h3>
+                    <div class="input-group">
+                        <input type="text" id="englishWord" placeholder="کلمه انگلیسی" dir="ltr">
+                        <input type="text" id="persianMeaning" placeholder="معنی فارسی">
+                    </div>
+                    <div class="input-group">
+                        <input type="text" id="abbreviation" placeholder="اختصار (اختیاری)" dir="ltr">
+                        <input type="text" id="description" placeholder="توضیح یک جمله‌ای (اختیاری)">
+                        <button class="btn" id="submitBtn" onclick="submitWord()">افزودن</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="left-panel">
+                <div class="word-list-header">📖 لیست کلمات</div>
+                <div class="word-list" id="wordList">
+                    <div class="empty-state">هنوز کلمه‌ای اضافه نشده است</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyrqmwqXpuj74kEkqb682pxQKmBFeTAF6q3EIJklG9XaJtVdoDZM0hWZ3ZHm6VW1tFI/exec';
+
+        let words = JSON.parse(localStorage.getItem('dictionary')) || [];
+        let deletedWords = JSON.parse(localStorage.getItem('deletedWords')) || [];
+        let editingIndex = null;
+
+        const editIcon = `<svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>`;
+        const deleteIcon = `<svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>`;
+
+        function setStatus(msg, type = '') {
+            const el = document.getElementById('syncStatus');
+            el.textContent = msg;
+            el.className = 'sync-status ' + type;
+        }
+
+        function saveWords() {
+            localStorage.setItem('dictionary', JSON.stringify(words));
+        }
+
+        function saveDeleted() {
+            localStorage.setItem('deletedWords', JSON.stringify(deletedWords));
+            updateBadge();
+        }
+
+        function updateBadge() {
+            const badge = document.getElementById('uploadBadge');
+            if (deletedWords.length > 0) {
+                badge.textContent = deletedWords.length;
+                badge.classList.add('show');
+            } else {
+                badge.classList.remove('show');
+            }
+        }
+
+        async function downloadFromCloud() {
+            const btn = document.getElementById('downloadBtn');
+            btn.disabled = true;
+            setStatus('⏳ در حال دریافت...', 'loading');
+
+            try {
+                const response = await fetch(SCRIPT_URL);
+                const serverWords = await response.json();
+                
+                if (!Array.isArray(serverWords)) {
+                    setStatus('❌ خطا در دریافت داده', 'error');
+                    return;
+                }
+
+                const serverKeys = new Set(serverWords.map(w => String(w.english).toLowerCase()));
+                const merged = {};
+
+                // کلمات محلی
+                words.forEach(w => { merged[w.english.toLowerCase()] = w; });
+
+                // merge با سرور بر اساس timestamp
+                serverWords.forEach(w => {
+                    const key = w.english.toLowerCase();
+                    if (!merged[key] || (Number(w.updatedAt) || 0) > (Number(merged[key].updatedAt) || 0)) {
+                        merged[key] = w;
+                    }
+                });
+
+                // اعمال حذف‌های محلی که هنوز sync نشدن
+                deletedWords.forEach(name => {
+                    delete merged[name.toLowerCase()];
+                });
+
+                // پاک کردن از deletedWords مواردی که در سرور نیستن (sync شدن)
+                deletedWords = deletedWords.filter(name => serverKeys.has(name.toLowerCase()));
+
+                words = Object.values(merged);
+                saveWords();
+                saveDeleted();
+                displayWords();
+                setStatus(`✅ ${words.length} کلمه دریافت شد`, 'success');
+            } catch (err) {
+                setStatus('❌ خطای شبکه: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function uploadToCloud() {
+            const sortedWords = [...words].sort((a, b) => 
+                a.english.toLowerCase().localeCompare(b.english.toLowerCase())
+            );
+
+            if (sortedWords.length === 0 && deletedWords.length === 0) {
+                setStatus('⚠️ چیزی برای ارسال نیست', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('uploadBtn');
+            btn.disabled = true;
+            setStatus('⏳ در حال ارسال...', 'loading');
+
+            try {
+                const payload = { words: sortedWords, deleted: deletedWords };
+
+                await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+
+                const delCount = deletedWords.length;
+                deletedWords = [];
+                saveDeleted();
+                setStatus(`✅ ${sortedWords.length} کلمه + ${delCount} حذف ارسال شد`, 'success');
+            } catch (err) {
+                setStatus('❌ خطای شبکه: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function updateFormMode() {
+            const inputSection = document.getElementById('inputSection');
+            const editBanner = document.getElementById('editBanner');
+            const formTitle = document.getElementById('formTitle');
+            const submitBtn = document.getElementById('submitBtn');
+
+            if (editingIndex !== null) {
+                inputSection.classList.add('edit-mode');
+                editBanner.classList.add('active');
+                formTitle.textContent = '✏️ ویرایش کلمه';
+                submitBtn.textContent = 'ذخیره تغییرات';
+                submitBtn.classList.add('save-mode');
+            } else {
+                inputSection.classList.remove('edit-mode');
+                editBanner.classList.remove('active');
+                formTitle.textContent = '➕ افزودن کلمه جدید';
+                submitBtn.textContent = 'افزودن';
+                submitBtn.classList.remove('save-mode');
+            }
+
+            displayWords();
+        }
+
+        function editWord(index) {
+            const word = words[index];
+            document.getElementById('englishWord').value = word.english || '';
+            document.getElementById('persianMeaning').value = word.persian || '';
+            document.getElementById('abbreviation').value = word.abbreviation || '';
+            document.getElementById('description').value = word.description || '';
+
+            editingIndex = index;
+            updateFormMode();
+            document.getElementById('englishWord').focus();
+            document.getElementById('inputSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function cancelEdit() {
+            editingIndex = null;
+            document.getElementById('englishWord').value = '';
+            document.getElementById('persianMeaning').value = '';
+            document.getElementById('abbreviation').value = '';
+            document.getElementById('description').value = '';
+            updateFormMode();
+        }
+
+        function submitWord() {
+            const english = document.getElementById('englishWord').value.trim();
+            const persian = document.getElementById('persianMeaning').value.trim();
+            const abbreviation = document.getElementById('abbreviation').value.trim();
+            const description = document.getElementById('description').value.trim();
+
+            if (!english || !persian) {
+                alert('لطفاً حداقل کلمه انگلیسی و معنی فارسی را وارد کنید');
+                return;
+            }
+
+            const now = Date.now();
+            const key = english.toLowerCase();
+
+            // اگه این کلمه قبلاً حذف شده بود، از لیست حذف‌ها در بیار
+            deletedWords = deletedWords.filter(name => name.toLowerCase() !== key);
+            saveDeleted();
+
+            if (editingIndex !== null) {
+                words[editingIndex] = { english, persian, abbreviation, description, updatedAt: now };
+                editingIndex = null;
+            } else {
+                words.push({ english, persian, abbreviation, description, updatedAt: now });
+            }
+
+            saveWords();
+            
+            document.getElementById('englishWord').value = '';
+            document.getElementById('persianMeaning').value = '';
+            document.getElementById('abbreviation').value = '';
+            document.getElementById('description').value = '';
+
+            updateFormMode();
+            document.getElementById('englishWord').focus();
+        }
+
+        function deleteWord(index) {
+            if (confirm('آیا مطمئن هستید؟')) {
+                const wordName = words[index].english;
+                
+                if (editingIndex === index) {
+                    cancelEdit();
+                } else if (editingIndex !== null && editingIndex > index) {
+                    editingIndex--;
+                }
+
+                deletedWords.push(wordName);
+                saveDeleted();
+                words.splice(index, 1);
+                saveWords();
+                displayWords();
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function highlightText(text, searchTerm) {
+            if (!searchTerm) return escapeHtml(text);
+            const escaped = escapeHtml(text);
+            const regex = new RegExp(`(${searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+            return escaped.replace(regex, '<span class="highlight">$1</span>');
+        }
+
+        function displayWords(filteredWords = null, searchTerm = '') {
+            const wordList = document.getElementById('wordList');
+            const displayWords = filteredWords || [...words].sort((a, b) => 
+                a.english.toLowerCase().localeCompare(b.english.toLowerCase())
+            );
+
+            if (displayWords.length === 0) {
+                wordList.innerHTML = '<div class="empty-state">هنوز کلمه‌ای اضافه نشده است</div>';
+                return;
+            }
+
+            const grouped = {};
+            displayWords.forEach(word => {
+                const firstLetter = word.english.charAt(0).toUpperCase();
+                if (!grouped[firstLetter]) grouped[firstLetter] = [];
+                grouped[firstLetter].push(word);
+            });
+
+            const sortedLetters = Object.keys(grouped).sort();
+
+            let html = '';
+            sortedLetters.forEach(letter => {
+                html += `<div class="letter-group"><div class="letter-header">${letter}</div>`;
+                
+                grouped[letter].forEach(word => {
+                    const originalIndex = words.indexOf(word);
+                    const isEditing = editingIndex === originalIndex;
+                    
+                    let abbrSection = '';
+                    if (word.abbreviation) {
+                        abbrSection = `<div class="word-abbr">
+                            <span class="abbr-label">اختصار:</span> 
+                            <span class="abbr-value">${highlightText(word.abbreviation, searchTerm)}</span>
+                        </div>`;
+                    }
+
+                    let descSection = '';
+                    if (word.description) {
+                        descSection = `<div class="word-description">💡 ${highlightText(word.description, searchTerm)}</div>`;
+                    }
+
+                    html += `
+                        <div class="word-item ${isEditing ? 'editing' : ''}">
+                            <div class="word-content">
+                                <div class="word-english">${highlightText(word.english, searchTerm)}</div>
+                                <div class="word-persian">${highlightText(word.persian, searchTerm)}</div>
+                                ${descSection}
+                                ${abbrSection}
+                            </div>
+                            <div class="action-buttons">
+                                <button class="icon-btn edit-btn" onclick="editWord(${originalIndex})" title="ویرایش">${editIcon}</button>
+                                <button class="icon-btn delete-btn" onclick="deleteWord(${originalIndex})" title="حذف">${deleteIcon}</button>
+                            </div>
+                        </div>`;
+                });
+                
+                html += `</div>`;
+            });
+
+            wordList.innerHTML = html;
+        }
+
+        function searchWords() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase().trim();
+            if (!searchTerm) { displayWords(); return; }
+
+            const filtered = words.filter(word => 
+                word.english.toLowerCase().includes(searchTerm) ||
+                word.persian.toLowerCase().includes(searchTerm) ||
+                (word.abbreviation && word.abbreviation.toLowerCase().includes(searchTerm)) ||
+                (word.description && word.description.toLowerCase().includes(searchTerm))
+            );
+
+            displayWords(filtered, searchTerm);
+        }
+
+        document.getElementById('englishWord').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') document.getElementById('persianMeaning').focus();
+        });
+        document.getElementById('persianMeaning').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') document.getElementById('abbreviation').focus();
+        });
+        document.getElementById('abbreviation').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') document.getElementById('description').focus();
+        });
+        document.getElementById('description').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') submitWord();
+        });
+
+        displayWords();
+        updateBadge();
+    </script>
+</body>
+</html>
